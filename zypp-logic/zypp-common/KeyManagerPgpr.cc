@@ -43,6 +43,11 @@
  *  but changes libzypp's key renewal semantics; it is a separate upstream
  *  decision and intentionally not part of the backend swap.
  *
+ *  \section signatures Key signatures
+ *  PublicKeyData::signatures() is always empty with this backend. With
+ *  gpgme it mostly lists third-party certifications, which the store does
+ *  not keep (see PublicKeyData::fromPgprKeyData). No consumer is known.
+ *
  *  \section verify Verification
  *  Detached signatures are parsed with libpgpr, the signer (primary key
  *  or subkey) is resolved against the keyring (libpgpr does not do this
