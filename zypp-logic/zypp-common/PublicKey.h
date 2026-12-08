@@ -41,6 +41,11 @@ namespace zypp
   class PublicKeyData;
   class KeyManagerCtx;
 
+  namespace pgp
+  {
+    class KeyManagerGpgme;
+  }
+
   ///////////////////////////////////////////////////////////////////
   /// \class BadKeyException
   /// \brief Exception thrown when the supplied key is not a valid gpg key
@@ -342,6 +347,7 @@ namespace zypp
     RWCOW_pointer<Impl> _pimpl;
 
     friend class KeyManagerCtx;
+    friend class pgp::KeyManagerGpgme;
     static PublicKeyData fromGpgmeKey(_gpgme_key *data);
 
     PublicKeyData(shared_ptr<Impl> data);

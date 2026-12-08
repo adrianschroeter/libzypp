@@ -31,11 +31,13 @@ endif()
 
   zypp_add_sources ( zypp_common_SRCS
     KeyManager.cc
+    KeyManagerGpgme.cc
     PublicKey.cc
   )
 
   zypp_add_sources ( zypp_common_private_HEADERS
     private/keyring_p.h
+    private/pgp_backend_p.h
   )
 
   zypp_add_sources ( zypp_common_private_SRCS
