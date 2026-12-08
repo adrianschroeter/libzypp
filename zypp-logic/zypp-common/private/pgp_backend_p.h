@@ -127,6 +127,15 @@ namespace zypp
       Date        expires;
     };
 
+    /** A key signature (\ref PublicKeySignatureData). */
+    struct SignatureInit
+    {
+      std::string id;       ///< issuer key id (16 hex chars)
+      std::string name;     ///< issuer user id, if the issuer is in the keyring
+      Date        created;
+      Date        expires;  ///< signature expiry, \c Date() if none
+    };
+
     struct PublicKeyInit
     {
       std::string   id;
@@ -136,6 +145,7 @@ namespace zypp
       Date          created;
       Date          expires;
       std::vector<SubkeyInit> subkeys;
+      std::vector<SignatureInit> signatures;
     };
 #endif
 

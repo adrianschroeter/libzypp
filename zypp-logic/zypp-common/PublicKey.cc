@@ -416,14 +416,18 @@ namespace zypp
       subkey._pimpl = RWCOW_pointer<PublicSubkeyData::Impl>( simpl );
       impl->_subkeys.push_back( std::move( subkey ) );
     }
-    // No _signatures, by intent: with gpgme the list mostly holds the
-    // third-party certifications on the first user ID (fromGpgmeKey skips
-    // the first signature, usually the self-signature). The libpgpr store
-    // keeps only self-signatures, so there is no data to report. Listing the
-    // self-signatures instead would give the API a different meaning, and
-    // no consumer is known (libzypp, zypper). Revisit if one turns up; that
-    // would need the store to keep third-party certifications (unverified,
-    // excluded from export and created()).
+    // The backend already applied the gpgme selection (first user ID,
+    // without its first signature, see fromGpgmeKey).
+    for ( const auto & sig : data.signatures ) {
+      shared_ptr<PublicKeySignatureData::Impl> simpl( new PublicKeySignatureData::Impl );
+      simpl->_keyid   = sig.id;
+      simpl->_name    = sig.name;
+      simpl->_created = sig.created;
+      simpl->_expires = sig.expires;
+      PublicKeySignatureData signature;
+      signature._pimpl = RWCOW_pointer<PublicKeySignatureData::Impl>( simpl );
+      impl->_signatures.push_back( std::move( signature ) );
+    }
     return PublicKeyData( std::move( impl ) );
   }
 #endif

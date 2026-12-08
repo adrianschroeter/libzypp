@@ -314,11 +314,7 @@ namespace zypp
     /** Iterate any subkeys. */
     Iterable<SubkeyIterator> subkeys() const;
 
-    /** Iterate all key signatures.
-     * \note Only provided by the gpgme OpenPGP backend (the signatures on
-     * the first user ID). With the libpgpr backend the list is always
-     * empty: its keyring keeps no third-party certifications.
-     */
+    /** Iterate all key signatures. */
     Iterable<KeySignatureIterator> signatures() const;
 
     /** Whether \a id_r is the \ref id or \ref fingerprint of the primary key or of a subkey.

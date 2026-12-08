@@ -17,25 +17,23 @@
  *  directory compatible), which allows to keep it in a normalised form:
  *  secret key material, certificates which do not parse cleanly and
  *  subkeys without a valid binding signature of the primary key are
- *  rejected on import. Export re-armorises the stored certificate: as
- *  the store keeps only verified self-signatures, this satisfies the
- *  MINIMAL export semantics required for the rpm \c gpg-pubkey release
- *  computation (bsc#1179222; the stored self-signatures are exactly the
- *  ones feeding the key modification time rpm uses, see Gate B/R1 of the
- *  P0 spike report).
+ *  rejected on import; self-signatures which do not verify are dropped
+ *  and superseded ones are removed (\ref canonicalizeCert). Third-party
+ *  certifications are kept as they are (libpgpr cannot verify them).
+ *  Export re-armors the stored certificate. Unlike gpgme's MINIMAL export
+ *  it keeps the third-party certifications; this does not affect the rpm
+ *  \c gpg-pubkey release, which only depends on self-signatures (P0 spike
+ *  report, Gate B).
  *
  *  \section created created() semantics
  *  PublicKeyData::created() keeps the gpgme backend semantics: the date
- *  of the newest signature on the first user ID (\ref createdFromFirstUid,
- *  cf. PublicKeyData::Impl::fromGpgmeKey). Subkey binding renewals do
- *  \b not change it; libzypp detects them via the subkey expiry dates
+ *  of the newest signature on the first user ID, third-party
+ *  certifications included (\ref createdFromFirstUid, cf.
+ *  PublicKeyData::Impl::fromGpgmeKey). Subkey binding renewals do \b not
+ *  change it; libzypp detects them via the subkey expiry dates
  *  (bsc#1284494, see KeyRenewalSubkey_test and KeyRing_test).
  *
- *  Known differences:
- *  \li As the store keeps only self-signatures, third-party
- *  certifications never count. gpgme counts them if they are newer than
- *  all self-signatures on the first user ID.
- *  \li rpm uses the certificate modification time (newest verified
+ *  rpm uses the certificate modification time (newest verified
  *  self-signature over all sections, \c pgprItemModificationTime) for the
  *  \c gpg-pubkey release, so after a subkey renewal created() and the rpm
  *  release differ, as they do with gpgme (P0 spike report, Gate A).
@@ -44,9 +42,25 @@
  *  decision and intentionally not part of the backend swap.
  *
  *  \section signatures Key signatures
- *  PublicKeyData::signatures() is always empty with this backend. With
- *  gpgme it mostly lists third-party certifications, which the store does
- *  not keep (see PublicKeyData::fromPgprKeyData). No consumer is known.
+ *  PublicKeyData::signatures() follows gpgme: the signatures on the first
+ *  user ID except the first one, with the issuer name if the issuer is in
+ *  the same keyring.
+ *
+ *  \section differences Known differences to the gpgme backend
+ *  This backend only supports what signature verification needs. The
+ *  differences, checked by PgpBackendParity_test (see its allow list,
+ *  tests/zypp/data/PgpParity/allow), are:
+ *  \li Encryption-only subkeys (ElGamal, ECDH) are not listed in
+ *  subkeys(): libpgpr does not parse their key material.
+ *  \li Export keeps expired subkeys and third-party certifications.
+ *  \li The "first" user ID is the first one in the certificate; gpg puts
+ *  the primary user ID first. On keys with several user IDs name() and
+ *  created() can differ.
+ *  \li Secret key files are rejected; gpgme fails the import too, but
+ *  leaves the public key in the keyring.
+ *  \li Keys gpg cannot handle (ML-DSA) are supported; v3 keys are
+ *  rejected by both, but gpgme reports a v3-only import as success.
+ *  \li algoName() of Ed448 keys reads "EdDSA 456" (gpgme: "EdDSA 448").
  *
  *  \section verify Verification
  *  Detached signatures are parsed with libpgpr, the signer (primary key
@@ -61,6 +75,7 @@
 #include <cstdio>
 #include <cstring>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -256,17 +271,14 @@ namespace zypp
         return off == len;
       }
 
-      /** The date of the latest signature on the first user ID, the value
-       * gpgme reports as the key creation date (see
-       * PublicKeyData::Impl::fromGpgmeKey): subkey binding signatures do not
-       * change it, renewals of the user ID self-signature do. Falls back to
-       * the key creation time when the certificate has no user ID
-       * signature. */
-      Date createdFromFirstUid( const ByteArray & cert_r, pgprItem key_r )
+      /** The signatures on the first user ID of \a cert_r, in store order
+       * (self-signatures and third-party certifications; the issuer name is
+       * filled in later, see KeyManagerPgpr::listKeys). */
+      std::vector<pgp::SignatureInit> firstUidSignatures( const ByteArray & cert_r )
       {
+        std::vector<pgp::SignatureInit> ret;
         const uint8_t * buf = reinterpret_cast<const uint8_t *>( cert_r.data() );
         const std::vector<Pkt> pkts = walkPkts( buf, cert_r.size() );
-        int64_t created = pgprItemCreationTime( key_r );
         bool inFirstUid = false;
         for ( const auto & pkt : pkts )
         {
@@ -281,14 +293,31 @@ namespace zypp
           if ( inFirstUid and pkt.tag == PKT_SIGNATURE ) {
             pgprItem sig = nullptr;
             if ( pgprSignatureParse( buf + pkt.off, pkt.len, &sig, nullptr ) == PGPR_OK and sig ) {
-              const int64_t t = pgprItemCreationTime( sig );
+              pgp::SignatureInit s;
+              s.id      = keyIdOf( sig );
+              s.created = Date( pgprItemCreationTime( sig ) );
+              s.expires = Date( pgprItemExpirationTime( sig ) );
               pgprItemFree( sig );
-              if ( t > created )
-                created = t;
+              ret.push_back( std::move( s ) );
             }
           }
         }
-        return Date( created );
+        return ret;
+      }
+
+      /** The date of the latest signature on the first user ID, the value
+       * gpgme reports as the key creation date (see
+       * PublicKeyData::Impl::fromGpgmeKey): subkey binding signatures do not
+       * change it, renewals of the user ID self-signature do. Falls back to
+       * the key creation time when the certificate has no user ID
+       * signature. */
+      Date createdFromFirstUid( const std::vector<pgp::SignatureInit> & sigs_r, pgprItem key_r )
+      {
+        Date created { pgprItemCreationTime( key_r ) };
+        for ( const auto & sig : sigs_r )
+          if ( sig.created > created )
+            created = sig.created;
+        return created;
       }
 
       /** A span of packets forming one certificate (starting at a key packet). */
@@ -970,7 +999,10 @@ namespace zypp
 
     std::list<PublicKeyData> KeyManagerPgpr::listKeys()
     {
-      std::list<PublicKeyData> ret;
+      // Parse all blobs first: signature issuer names are looked up among
+      // the primary keys of the whole keyring, as gpgme does.
+      std::vector<std::pair<ByteArray, ItemPtr>> certs;
+      std::map<std::string, std::string> uidOfKey;	// primary key id -> user id
       for ( const auto & blob : listBlobs() ) {
         auto cert = readFile( blob );
         if ( not cert or cert->empty() ) {
@@ -982,6 +1014,14 @@ namespace zypp
           WAR << "Ignoring unparsable keyring blob '" << blob << "'." << endl;
           continue;
         }
+        if ( const char * uid = pgprItemUserID( key.get() ) )
+          uidOfKey[keyIdOf( key.get() )] = uid;
+        certs.emplace_back( std::move( *cert ), std::move( key ) );
+      }
+
+      std::list<PublicKeyData> ret;
+      for ( const auto & [certData, key] : certs ) {
+        const ByteArray * cert = &certData;
 
         pgp::PublicKeyInit init;
         init.id          = keyIdOf( key.get() );
@@ -991,8 +1031,20 @@ namespace zypp
         init.algoName    = algoNameOf( key.get() );
         // The date of the latest first user ID signature, like gpgme
         // reports it (see \ref createdFromFirstUid and the file header).
-        init.created     = createdFromFirstUid( *cert, key.get() );
+        const std::vector<pgp::SignatureInit> sigs { firstUidSignatures( *cert ) };
+        init.created     = createdFromFirstUid( sigs, key.get() );
         init.expires     = Date( pgprItemExpirationTime( key.get() ) );
+        // signatures(): like gpgme, all but the first signature on the first
+        // user ID (see PublicKeyData::Impl::fromGpgmeKey); the issuer name is
+        // known if the issuer is in this keyring.
+        for ( size_t i = 1; i < sigs.size(); ++i ) {
+          if ( sigs[i].id.empty() )
+            continue;
+          pgp::SignatureInit sig { sigs[i] };
+          if ( auto it = uidOfKey.find( sig.id ); it != uidOfKey.end() )
+            sig.name = it->second;
+          init.signatures.push_back( std::move( sig ) );
+        }
 
         pgprItem * subs = nullptr;
         int nSubs = 0;
