@@ -17,6 +17,7 @@
 #include <zypp-core/fs/WatchFile>
 #include <zypp-common/KeyManager.h>
 #include <zypp-core/ng/pipelines/expected.h>
+#include <memory>
 #include <optional>
 
 namespace zypp {
@@ -71,8 +72,9 @@ namespace zypp {
 
     private:
 
-      scoped_ptr<WatchFile> _keyringK;
-      scoped_ptr<WatchFile> _keyringP;
+      /** Watch files for the paths the pgp backend rewrites on store
+       * changes (\ref pgp::backendWatchFiles). */
+      std::vector<std::unique_ptr<WatchFile>> _watchFiles;
     };
 
     using CacheMap = std::map<Pathname, Cache>;

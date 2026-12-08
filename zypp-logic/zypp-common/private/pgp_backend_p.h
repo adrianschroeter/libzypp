@@ -15,7 +15,9 @@
 #include <list>
 #include <memory>
 #include <string>
+#include <vector>
 
+#include <zypp-core/Date.h>
 #include <zypp-core/Pathname.h>
 #include <zypp-core/ByteArray.h>
 
@@ -83,6 +85,16 @@ namespace zypp
      * keyring is cleared (it disables the gpg agent autostart). */
     const std::string & gpgconfName();
 
+    /** Return the name of the libpgpr store manifest file (it is rewritten
+     * whenever the store changes and watched for keyring data cache
+     * invalidation, \ref CachedPublicKeyData). */
+    const std::string & storeManifestName();
+
+    /** Return the paths to watch to learn about keyring store changes.
+     * The engines have no shared store layout, each contributes the files
+     * it rewrites on changes. */
+    std::vector<Pathname> backendWatchFiles( const Pathname & keyring_r );
+
     /** Create a backend for the default protocol and keyring. */
     BackendPtr backendCreate();
 
@@ -103,6 +115,28 @@ namespace zypp
 #ifdef ZYPP_HAVE_PGP_PGPR
     /** Create the libpgpr backend. */
     BackendPtr createPgprBackend( const Pathname & keyring_r, bool openpgp_r );
+
+    /** Plain data aggregate the libpgpr backend collects while parsing a
+     * certificate; used to build a \ref PublicKeyData via the private
+     * PublicKeyData::fromPgprKeyData factory.
+    **/
+    struct SubkeyInit
+    {
+      std::string id;
+      Date        created;
+      Date        expires;
+    };
+
+    struct PublicKeyInit
+    {
+      std::string   id;
+      std::string   name;
+      std::string   fingerprint;
+      std::string   algoName;
+      Date          created;
+      Date          expires;
+      std::vector<SubkeyInit> subkeys;
+    };
 #endif
 
     ///////////////////////////////////////////////////////////////

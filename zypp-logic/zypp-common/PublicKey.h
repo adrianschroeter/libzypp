@@ -44,6 +44,8 @@ namespace zypp
   namespace pgp
   {
     class KeyManagerGpgme;
+    class KeyManagerPgpr;
+    struct PublicKeyInit;
   }
 
   ///////////////////////////////////////////////////////////////////
@@ -349,6 +351,9 @@ namespace zypp
     friend class KeyManagerCtx;
     friend class pgp::KeyManagerGpgme;
     static PublicKeyData fromGpgmeKey(_gpgme_key *data);
+
+    friend class pgp::KeyManagerPgpr;
+    static PublicKeyData fromPgprKeyData(const pgp::PublicKeyInit & data);
 
     PublicKeyData(shared_ptr<Impl> data);
     friend std::ostream & dumpOn( std::ostream & str, const PublicKeyData & obj );

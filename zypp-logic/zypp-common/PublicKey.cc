@@ -17,6 +17,7 @@
 
 #include "PublicKey.h"
 #include "KeyManager.h"
+#include "private/pgp_backend_p.h"
 
 #include <zypp-core/base/Gettext.h>
 #include <zypp-core/base/String.h>
@@ -392,6 +393,32 @@ namespace zypp
       return data;
     }
     return nullimpl();
+  }
+#endif
+
+#ifdef ZYPP_HAVE_PGP_PGPR
+  PublicKeyData PublicKeyData::fromPgprKeyData( const pgp::PublicKeyInit & data )
+  {
+    shared_ptr<Impl> impl( new Impl );
+    impl->_id          = data.id;
+    impl->_name        = data.name;
+    impl->_fingerprint = data.fingerprint;
+    impl->_algoName    = data.algoName;
+    impl->_created     = data.created;
+    impl->_expires     = data.expires;
+
+    for ( const auto & sub : data.subkeys ) {
+      shared_ptr<PublicSubkeyData::Impl> simpl( new PublicSubkeyData::Impl );
+      simpl->_id      = sub.id;
+      simpl->_created = sub.created;
+      simpl->_expires = sub.expires;
+      PublicSubkeyData subkey;
+      subkey._pimpl = RWCOW_pointer<PublicSubkeyData::Impl>( simpl );
+      impl->_subkeys.push_back( std::move( subkey ) );
+    }
+    // No _signatures: the libpgpr backend does not expose the key signature
+    // list yet (upstream patch item 10) and nothing in libzypp consumes it.
+    return PublicKeyData( std::move( impl ) );
   }
 #endif
 

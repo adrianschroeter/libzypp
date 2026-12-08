@@ -70,6 +70,28 @@ namespace zypp
       return name;
     }
 
+    const std::string & storeManifestName()
+    {
+      static const std::string name { ".store" };
+      return name;
+    }
+
+    std::vector<Pathname> backendWatchFiles( const Pathname & keyring_r )
+    {
+      std::vector<Pathname> ret;
+    #ifdef ZYPP_HAVE_PGP_GPGME
+      // gpg rewrites pubring.kbx (since 2.1) or pubring.gpg on every change
+      ret.push_back( keyring_r / "pubring.kbx" );
+      ret.push_back( keyring_r / "pubring.gpg" );
+    #endif
+    #ifdef ZYPP_HAVE_PGP_PGPR
+      // the libpgpr store keeps one blob per key; the manifest is rewritten
+      // on every store change (KeyManagerPgpr.cc)
+      ret.push_back( keyring_r / storeManifestName() );
+    #endif
+      return ret;
+    }
+
     BackendPtr backendCreate()
     {
 #ifdef ZYPP_HAVE_PGP_GPGME

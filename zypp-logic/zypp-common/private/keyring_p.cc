@@ -11,6 +11,7 @@
 */
 
 #include "keyring_p.h"
+#include "pgp_backend_p.h"
 #include "zypp/ZConfig.h"
 
 #include <iostream>
@@ -63,24 +64,23 @@ namespace zypp
 
   void CachedPublicKeyData::Cache::setDirty()
   {
-    _keyringK.reset();
-    _keyringP.reset();
+    _watchFiles.clear();
   }
 
   void CachedPublicKeyData::Cache::assertCache(const filesystem::Pathname &keyring_r)
   {
-    // .kbx since gpg2-2.1
-    if ( !_keyringK )
-      _keyringK.reset( new WatchFile( keyring_r/"pubring.kbx", WatchFile::NO_INIT ) );
-    if ( !_keyringP )
-      _keyringP.reset( new WatchFile( keyring_r/"pubring.gpg", WatchFile::NO_INIT ) );
+    if ( _watchFiles.empty() ) {
+      for ( const auto & watchPath : pgp::backendWatchFiles( keyring_r ) )
+        _watchFiles.push_back( std::make_unique<WatchFile>( watchPath, WatchFile::NO_INIT ) );
+    }
   }
 
   bool CachedPublicKeyData::Cache::hasChanged() const
   {
-    bool k = _keyringK->hasChanged();	// be sure both files are checked
-    bool p = _keyringP->hasChanged();
-    return k || p;
+    bool changed = false;
+    for ( const auto & watch : _watchFiles )	// be sure all are checked
+      changed = watch->hasChanged() || changed;
+    return changed;
   }
 
   const std::list<PublicKeyData> &CachedPublicKeyData::operator()(const filesystem::Pathname &keyring_r) const
