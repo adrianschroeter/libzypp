@@ -12,6 +12,7 @@
  *  specific parts live in the pgp::Backend implementations
  *  (KeyManagerGpgme.cc, KeyManagerPgpr.cc).
 */
+#include <cstdlib>
 #include <iostream>
 #include <optional>
 
@@ -76,43 +77,86 @@ namespace zypp
       return name;
     }
 
+    namespace
+    {
+      enum class Engine { None, Gpgme, Pgpr };
+
+      /** The engine used by this process.
+       * With both backends compiled in (WITH_PGP_BACKEND=both) the
+       * environment variable \c ZYPP_PGP_BACKEND=gpgme|pgpr selects the
+       * engine, the default is gpgme. The choice is made once per process:
+       * the engines use incompatible keyring directory layouts, so they
+       * must never be mixed on the same keyring.
+       */
+      Engine activeEngine()
+      {
+        static const Engine engine = []() {
+#if defined( ZYPP_HAVE_PGP_GPGME ) && defined( ZYPP_HAVE_PGP_PGPR )
+          Engine ret = Engine::Gpgme;
+          const char * env = ::getenv( "ZYPP_PGP_BACKEND" );
+          const std::string val { env ? env : "" };
+          if ( val == "pgpr" )
+            ret = Engine::Pgpr;
+          else if ( not val.empty() && val != "gpgme" )
+            WAR << "Ignoring unknown ZYPP_PGP_BACKEND='" << val << "', using gpgme." << endl;
+          MIL << "OpenPGP backend: " << ( ret == Engine::Pgpr ? "pgpr" : "gpgme" ) << endl;
+          return ret;
+#elif defined( ZYPP_HAVE_PGP_GPGME )
+          return Engine::Gpgme;
+#elif defined( ZYPP_HAVE_PGP_PGPR )
+          return Engine::Pgpr;
+#else
+          return Engine::None;
+#endif
+        }();
+        return engine;
+      }
+
+      BackendPtr createBackend( const Pathname & keyring_r, bool openpgp_r )
+      {
+        switch ( activeEngine() )
+        {
+#ifdef ZYPP_HAVE_PGP_GPGME
+          case Engine::Gpgme:
+            return createGpgmeBackend( keyring_r, openpgp_r );
+#endif
+#ifdef ZYPP_HAVE_PGP_PGPR
+          case Engine::Pgpr:
+            return createPgprBackend( keyring_r, openpgp_r );
+#endif
+          default:
+            break;
+        }
+        ZYPP_THROW( KeyRingException( "No OpenPGP backend support compiled in." ) );
+      }
+    } // namespace
+
     std::vector<Pathname> backendWatchFiles( const Pathname & keyring_r )
     {
       std::vector<Pathname> ret;
-    #ifdef ZYPP_HAVE_PGP_GPGME
-      // gpg rewrites pubring.kbx (since 2.1) or pubring.gpg on every change
-      ret.push_back( keyring_r / "pubring.kbx" );
-      ret.push_back( keyring_r / "pubring.gpg" );
-    #endif
-    #ifdef ZYPP_HAVE_PGP_PGPR
-      // the libpgpr store keeps one blob per key; the manifest is rewritten
-      // on every store change (KeyManagerPgpr.cc)
-      ret.push_back( keyring_r / storeManifestName() );
-    #endif
+      switch ( activeEngine() )
+      {
+        case Engine::Gpgme:
+          // gpg rewrites pubring.kbx (since 2.1) or pubring.gpg on every change
+          ret.push_back( keyring_r / "pubring.kbx" );
+          ret.push_back( keyring_r / "pubring.gpg" );
+          break;
+        case Engine::Pgpr:
+          // the libpgpr store keeps one blob per key; the manifest is rewritten
+          // on every store change (KeyManagerPgpr.cc)
+          ret.push_back( keyring_r / storeManifestName() );
+          break;
+        case Engine::None:
+          break;
+      }
       return ret;
     }
 
     BackendPtr backendCreate()
-    {
-#ifdef ZYPP_HAVE_PGP_GPGME
-      return createGpgmeBackend( Pathname(), false );
-#elif defined( ZYPP_HAVE_PGP_PGPR )
-      return createPgprBackend( Pathname(), false );
-#else
-      ZYPP_THROW( KeyRingException( "No OpenPGP backend support compiled in." ) );
-#endif
-    }
+    { return createBackend( Pathname(), false ); }
 
     BackendPtr backendCreateForOpenPGP( const Pathname & keyring_r )
-    {
-#ifdef ZYPP_HAVE_PGP_GPGME
-      return createGpgmeBackend( keyring_r, true );
-#elif defined( ZYPP_HAVE_PGP_PGPR )
-      return createPgprBackend( keyring_r, true );
-#else
-      ZYPP_THROW( KeyRingException( "No OpenPGP backend support compiled in." ) );
-#endif
-    }
+    { return createBackend( keyring_r, true ); }
 
     ///////////////////////////////////////////////////////////////
   } // namespace pgp
