@@ -1,0 +1,120 @@
+# PGP backend parity cases, paths relative to zypp/tests/zypp/data.
+# key <file>                         read/import/list/export the key(s) in file
+# verify <label> <key> <sig> <data>  import key in a fresh ring, verify data
+# sigid <sig>                        readSignatureFingerprints
+key FileChecker/hello.txt.key
+key KeyRenewal/key-private.asc
+key KeyRenewal/key-v0.asc
+key KeyRenewal/key-v1.asc
+key KeyRenewal/key-v2.asc
+key KeyRenewal/sub-foreign.asc
+key KeyRenewal/sub-private.asc
+key KeyRenewal/sub-r1.asc
+key KeyRenewal/sub-r2-badbinding.asc
+key KeyRenewal/sub-r2.asc
+key KeyRenewal/sub-v0.asc
+key KeyRenewal/sub-v1.asc
+key KeyRing/private.asc
+key KeyRing/public.asc
+key KeyRing/renew-new-plus-other.asc
+key KeyRing/renew-new.asc
+key KeyRing/renew-old.asc
+key KeyRing/renew-sub-new.asc
+key KeyRing/renew-sub-old.asc
+key KeyRing/renew-sub2-a-ext.asc
+key KeyRing/renew-sub2-a.asc
+key KeyRing/renew-sub2-ab-ext.asc
+key KeyRing/renew-sub2-ab.asc
+key KeyRing/renew-subbranch-primary.asc
+key KeyRing/renew-subbranch-subkey.asc
+key KeyRing/renew-subshort-new.asc
+key KeyRing/renew-subshort-old.asc
+key PgpParity/gen/ed25519-cv25519.asc
+key PgpParity/gen/multi-two-blocks-crlf.key
+key PgpParity/gen/multi-two-blocks.key
+key PgpParity/gen/revoked.key
+key PgpParity/gen/sha1test-secret.key
+key PgpParity/gen/sha1test.key
+key PgpParity/gen/skew-multiuid.key
+key PgpParity/gen/thirdparty-newer.asc
+key PgpParity/pgpr/dsa/dsa1024.key
+key PgpParity/pgpr/ecdsa/nistp384.key
+key PgpParity/pgpr/eddsa/ed25519.key
+key PgpParity/pgpr/mldsa/mldsa65ed25519.key
+key PgpParity/pgpr/mldsa/mldsa87ed448.key
+key PgpParity/pgpr/rsa/rsa2048.key
+key PgpParity/pgpr/v3/rsa2048_v3.key
+key PgpParity/pgpr/v3/rsa2048_v4.key
+key PgpParity/pgpr/v5/ed448_v5.key
+key PgpParity/pgpr/v5/rsa2048_v5.key
+key PgpParity/suse/gpg-pubkey-09d9ea69-68595a8c.asc
+key PgpParity/suse/gpg-pubkey-29b700a4-6a17fa38.asc
+key PgpParity/suse/gpg-pubkey-39db7c82-66c5d91a.asc
+key PgpParity/suse/gpg-pubkey-3fa1d6ce-67c856ee.asc
+key PgpParity/zypp-old/11.0-update.key
+key PgpParity/zypp-old/OBS_zypp_svn-11.1.key
+key PgpParity/zypp-old/gpg-pubkey-0dfb3188-41ed929b.asc
+key PgpParity/zypp-old/gpg-pubkey-307e3d54-481f30aa.asc
+key PgpParity/zypp-old/gpg-pubkey-3d25d3d9-36e12d04.asc
+key PgpParity/zypp-old/gpg-pubkey-56b4177a-47965b33.asc
+key PgpParity/zypp-old/gpg-pubkey-7e2e3b05-4816488f.asc
+key PgpParity/zypp-old/gpg-pubkey-9c800aca-481f343a.asc
+key PgpParity/zypp-old/gpg-pubkey-a1912208-446a0899.asc
+key PgpParity/zypp-old/obs_virtualbox_11_1.key
+key PublicKey/multikey.asc
+key PublicKey/multikey2.asc
+key PublicKey/susekey.asc
+verify rsa-good       PgpParity/pgpr/rsa/rsa2048.key PgpParity/pgpr/rsa/rsa2048.asc PgpParity/pgpr/rsa/hello
+verify rsa-bad        PgpParity/pgpr/rsa/rsa2048.key PgpParity/pgpr/rsa/rsa2048_bad.asc PgpParity/pgpr/rsa/hello
+verify dsa-good       PgpParity/pgpr/dsa/dsa1024.key PgpParity/pgpr/dsa/dsa1024.asc PgpParity/pgpr/dsa/hello
+verify dsa-bad        PgpParity/pgpr/dsa/dsa1024.key PgpParity/pgpr/dsa/dsa1024_bad.asc PgpParity/pgpr/dsa/hello
+verify dsa2-good      PgpParity/pgpr/dsa/dsa1024.key PgpParity/pgpr/dsa/dsa2_1024.asc PgpParity/pgpr/dsa/hello
+verify ecdsa-good     PgpParity/pgpr/ecdsa/nistp384.key PgpParity/pgpr/ecdsa/nistp384.asc PgpParity/pgpr/ecdsa/hello
+verify ecdsa-bad      PgpParity/pgpr/ecdsa/nistp384.key PgpParity/pgpr/ecdsa/nistp384_bad.asc PgpParity/pgpr/ecdsa/hello
+verify ed25519-good   PgpParity/pgpr/eddsa/ed25519.key PgpParity/pgpr/eddsa/ed25519.asc PgpParity/pgpr/eddsa/hello
+verify ed25519-bad    PgpParity/pgpr/eddsa/ed25519.key PgpParity/pgpr/eddsa/ed25519_bad.asc PgpParity/pgpr/eddsa/hello
+verify mldsa65-good   PgpParity/pgpr/mldsa/mldsa65ed25519.key PgpParity/pgpr/mldsa/mldsa65ed25519.asc PgpParity/pgpr/mldsa/hello
+verify mldsa65-bad1   PgpParity/pgpr/mldsa/mldsa65ed25519.key PgpParity/pgpr/mldsa/mldsa65ed25519_bad1.asc PgpParity/pgpr/mldsa/hello
+verify mldsa87-good   PgpParity/pgpr/mldsa/mldsa87ed448.key PgpParity/pgpr/mldsa/mldsa87ed448.asc PgpParity/pgpr/mldsa/hello
+verify v3sig-v3key    PgpParity/pgpr/v3/rsa2048_v3.key PgpParity/pgpr/v3/rsa2048_v3.asc PgpParity/pgpr/v3/hello
+verify v43-on-v4key   PgpParity/pgpr/v3/rsa2048_v4.key PgpParity/pgpr/v3/rsa2048_v43.asc PgpParity/pgpr/v3/hello
+verify v5-rsa         PgpParity/pgpr/v5/rsa2048_v5.key PgpParity/pgpr/v5/rsa2048_v5.asc PgpParity/pgpr/v5/hello
+verify v5-ed448       PgpParity/pgpr/v5/ed448_v5.key PgpParity/pgpr/v5/ed448_v5.asc PgpParity/pgpr/v5/hello
+verify gen-sha256     PgpParity/gen/sha1test.key PgpParity/gen/hello.sha256.sig PgpParity/gen/hello3
+verify gen-sha1       PgpParity/gen/sha1test.key PgpParity/gen/hello.sha1.sig PgpParity/gen/hello3
+verify gen-md5        PgpParity/gen/sha1test.key PgpParity/gen/hello.md5.bin.sig PgpParity/gen/hello3
+verify gen-revoked    PgpParity/gen/revoked.key PgpParity/gen/hello.pre-revoke.sig PgpParity/gen/hello
+verify unknown-signer PgpParity/gen/skew-multiuid.key PgpParity/gen/hello.sha256.sig PgpParity/gen/hello3
+verify yum-keyring    KeyRing/public.asc KeyRing/repomd.xml.asc KeyRing/repomd.xml
+verify yum-keyrenewal KeyRenewal/key-v2.asc KeyRenewal/repo/repodata/repomd.xml.asc KeyRenewal/repo/repodata/repomd.xml
+verify filechecker     FileChecker/hello.txt.key FileChecker/hello.txt.asc FileChecker/hello.txt
+verify filechecker-bad FileChecker/hello.txt.key FileChecker/hello.txt.asc FileChecker/hello2.txt
+sigid FileChecker/hello.txt.asc
+sigid KeyRenewal/repo-sub/repodata/repomd.xml.asc
+sigid KeyRenewal/repo/repodata/repomd.xml.asc
+sigid KeyRing/repomd.xml.asc
+sigid PgpParity/gen/hello.pre-revoke.sig
+sigid PgpParity/gen/hello.sha1.sig
+sigid PgpParity/gen/hello.sha256.sig
+sigid PgpParity/pgpr/dsa/dsa1024.asc
+sigid PgpParity/pgpr/dsa/dsa1024_bad.asc
+sigid PgpParity/pgpr/dsa/dsa2_1024.asc
+sigid PgpParity/pgpr/ecdsa/nistp384.asc
+sigid PgpParity/pgpr/ecdsa/nistp384_bad.asc
+sigid PgpParity/pgpr/eddsa/ed25519.asc
+sigid PgpParity/pgpr/eddsa/ed25519_bad.asc
+sigid PgpParity/pgpr/mldsa/mldsa65ed25519.asc
+sigid PgpParity/pgpr/mldsa/mldsa65ed25519_bad1.asc
+sigid PgpParity/pgpr/mldsa/mldsa65ed25519_bad2.asc
+sigid PgpParity/pgpr/mldsa/mldsa87ed448.asc
+sigid PgpParity/pgpr/mldsa/mldsa87ed448_bad1.asc
+sigid PgpParity/pgpr/mldsa/mldsa87ed448_bad2.asc
+sigid PgpParity/pgpr/rsa/rsa2048.asc
+sigid PgpParity/pgpr/rsa/rsa2048_bad.asc
+sigid PgpParity/pgpr/v3/rsa2048_v3.asc
+sigid PgpParity/pgpr/v3/rsa2048_v43.asc
+sigid PgpParity/pgpr/v5/ed448_v5.asc
+sigid PgpParity/pgpr/v5/rsa2048_v5.asc
+sigid PgpParity/zypp-old/11.0-update.asc
+sigid PgpParity/zypp-old/OBS_zypp_svn-11.1.asc
+sigid PgpParity/zypp-old/obs_virtualbox_11_1.asc

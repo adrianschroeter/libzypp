@@ -1,0 +1,28 @@
+# Known, intended differences between the gpgme and the libpgpr backend
+# (decided 2026-12-08: libpgpr is used for signature verification only).
+# Format: <case-regex> <field-regex> <reason>   (full matches, no '#' in the reason)
+# Entries that match no difference make the test fail.
+
+# secret: 4 case(s)
+key:(KeyRenewal/key-private\.asc|KeyRenewal/sub-private\.asc|KeyRing/private\.asc|PgpParity/gen/sha1test-secret\.key) .* secret key files: pgpr rejects them, gpgme fails the import but leaves the public key in the ring
+
+# mldsa: 11 case(s)
+(key|sigid|verify):.*mldsa.* .* ML-DSA keys and signatures: supported by libpgpr only, gpg cannot handle them
+
+# v3: 3 case(s)
+(key:PgpParity/pgpr/v3/rsa2048_v3\.key|key:PgpParity/zypp-old/gpg-pubkey-3d25d3d9-36e12d04\.asc|verify:v3sig-v3key) import v3 keys: rejected by both, gpgme reports a v3-only import as success
+
+# uid: 3 case(s)
+key:PgpParity/gen/(skew-multiuid|multi-two-blocks|multi-two-blocks-crlf)\.key .*\.(name|created|signatures) first user ID: pgpr takes the first one in the cert, gpg the primary one
+
+# ed448: 1 case(s)
+key:PgpParity/pgpr/v5/ed448_v5\.key .*\.algoName Ed448 algoName: libpgpr reports 456 bits, gpgme 448
+
+# signame: 2 case(s)
+key:(FileChecker/hello\.txt\.key|PublicKey/multikey2\.asc) (read|ring)\[\d+\]\.signatures signature issuer name: gpgme reports the gpg error text (e.g. [Invalid digest algorithm]) instead of the user ID
+
+# encsub: 8 case(s)
+key:(FileChecker/hello\.txt\.key|KeyRing/public\.asc|PgpParity/gen/ed25519\-cv25519\.asc|PgpParity/zypp\-old/11\.0\-update\.key|PgpParity/zypp\-old/gpg\-pubkey\-9c800aca\-481f343a\.asc|PublicKey/multikey\.asc|PublicKey/multikey2\.asc|PublicKey/susekey\.asc) (read|ring|export\[\d+\])(\[\d+\])?\.subkeys encryption-only subkeys (ElGamal, ECDH) are not listed: libpgpr does not parse their key material
+
+# export: 20 case(s)
+key:(FileChecker/hello\.txt\.key|KeyRenewal/sub\-r1\.asc|KeyRenewal/sub\-v0\.asc|KeyRing/public\.asc|KeyRing/renew\-sub\-old\.asc|KeyRing/renew\-sub2\-a\.asc|KeyRing/renew\-sub2\-ab\-ext\.asc|KeyRing/renew\-sub2\-ab\.asc|KeyRing/renew\-subbranch\-primary\.asc|PgpParity/gen/ed25519\-cv25519\.asc|PgpParity/gen/thirdparty\-newer\.asc|PgpParity/zypp\-old/11\.0\-update\.key|PgpParity/zypp\-old/OBS_zypp_svn\-11\.1\.key|PgpParity/zypp\-old/gpg\-pubkey\-56b4177a\-47965b33\.asc|PgpParity/zypp\-old/gpg\-pubkey\-7e2e3b05\-4816488f\.asc|PgpParity/zypp\-old/gpg\-pubkey\-9c800aca\-481f343a\.asc|PgpParity/zypp\-old/gpg\-pubkey\-a1912208\-446a0899\.asc|PgpParity/zypp\-old/obs_virtualbox_11_1\.key|PublicKey/multikey2\.asc|PublicKey/susekey\.asc) export\[\d+\]\[\d+\]\.(created|subkeys|signatures) export keeps third-party certifications and expired subkeys, gpgme MINIMAL export drops them

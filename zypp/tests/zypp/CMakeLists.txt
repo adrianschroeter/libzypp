@@ -93,3 +93,10 @@ IF( NOT DISABLE_MEDIABACKEND_TESTS )
   )
 ENDIF()
 
+
+# Compares the gpgme and the libpgpr backend; needs both compiled in.
+IF( WITH_PGP_BACKEND STREQUAL "both" )
+  ADD_TESTS(
+    PgpBackendParity
+  )
+ENDIF()

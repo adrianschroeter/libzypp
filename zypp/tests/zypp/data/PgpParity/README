@@ -1,0 +1,24 @@
+Test data for PgpBackendParity_test (WITH_PGP_BACKEND=both).
+
+cases   the cases the test runs through both OpenPGP backends
+allow   known, intended differences between the backends (with reasons)
+
+Fixture origins (public keys and signatures only, except the files
+named *secret* / *private*, which are throwaway test keys):
+
+pgpr/      copied from the libpgpr test suite (test/{rsa,dsa,ecdsa,eddsa,
+           mldsa,v3,v5}): keys, good and bad signatures over "hello"
+gen/       generated for the libpgpr P0 spike with gpg: SHA-1/MD5/SHA-256
+           signatures, a revoked key, multi-block armor, a multi-UID key
+           with skewed self-signatures; plus
+           thirdparty-newer.asc  key whose newest first-UID signature is a
+                                 third-party certification (gpg
+                                 --faked-system-time)
+           ed25519-cv25519.asc   ed25519 key with a cv25519 encryption
+                                 subkey
+suse/      SUSE/openSUSE package signing keys (public)
+zypp-old/  keys and signatures from older libzypp test data (tests/data/
+           in the libzypp git history)
+
+Cases also use the existing test data in ../KeyRing, ../KeyRenewal,
+../PublicKey and ../FileChecker.
