@@ -31,9 +31,20 @@ endif()
 
   zypp_add_sources ( zypp_common_SRCS
     KeyManager.cc
-    KeyManagerGpgme.cc
     PublicKey.cc
   )
+
+  if( WITH_PGP_BACKEND MATCHES "^(gpgme|both)$" )
+    zypp_add_sources ( zypp_common_SRCS
+      KeyManagerGpgme.cc
+    )
+  endif()
+
+  if( WITH_PGP_BACKEND MATCHES "^(pgpr|both)$" )
+    zypp_add_sources ( zypp_common_SRCS
+      KeyManagerPgpr.cc
+    )
+  endif()
 
   zypp_add_sources ( zypp_common_private_HEADERS
     private/keyring_p.h
@@ -78,7 +89,12 @@ endif()
 
   add_library( ${arg_TARGETNAME} STATIC ${zypp_common_lib_SRCS} ${zypp_common_lib_HEADERS} )
   target_link_libraries( ${arg_TARGETNAME} PRIVATE  ${arg_FLAGS} )
-  target_link_libraries( ${arg_TARGETNAME} INTERFACE ${GPGME_LIBRARIES} )
+  if( WITH_PGP_BACKEND MATCHES "^(gpgme|both)$" )
+    target_link_libraries( ${arg_TARGETNAME} INTERFACE ${GPGME_LIBRARIES} )
+  endif()
+  if( WITH_PGP_BACKEND MATCHES "^(pgpr|both)$" )
+    target_link_libraries( ${arg_TARGETNAME} INTERFACE ${PGPR_LIBRARIES} )
+  endif()
 
   zypp_logic_setup_includes()
 

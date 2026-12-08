@@ -28,7 +28,9 @@
 #include <zypp-core/base/LogTools.h>
 #include <zypp-core/Date.h>
 
-#include <gpgme.h>
+#ifdef ZYPP_HAVE_PGP_GPGME
+  #include <gpgme.h>
+#endif
 
 using std::endl;
 
@@ -104,6 +106,7 @@ namespace zypp
       return ret;
     }
 
+#ifdef ZYPP_HAVE_PGP_GPGME
     inline std::string keyAlgoName( const gpgme_subkey_t & key_r )
     {
       std::string ret;
@@ -113,6 +116,7 @@ namespace zypp
         ret = "?";
       return ret;
     }
+#endif
 
     inline bool shorterIsSuffixCI( const std::string & lhs, const std::string & rhs )
     {
@@ -164,6 +168,7 @@ namespace zypp
     : _pimpl( Impl::nullimpl() )
   {}
 
+#ifdef ZYPP_HAVE_PGP_GPGME
   PublicSubkeyData::PublicSubkeyData(const _gpgme_subkey *rawSubKeyData)
     : _pimpl (new Impl)
   {
@@ -171,6 +176,7 @@ namespace zypp
     _pimpl->_expires = zypp::Date(rawSubKeyData->expires);
     _pimpl->_id = str::asString(rawSubKeyData->keyid);
   }
+#endif
 
   PublicSubkeyData::~PublicSubkeyData()
   {}
@@ -239,6 +245,7 @@ namespace zypp
     : _pimpl( Impl::nullimpl() )
   {}
 
+#ifdef ZYPP_HAVE_PGP_GPGME
   PublicKeySignatureData::PublicKeySignatureData(const _gpgme_key_sig *rawKeySignatureData)
     : _pimpl (new Impl)
   {
@@ -247,6 +254,7 @@ namespace zypp
     _pimpl->_created = zypp::Date(rawKeySignatureData->timestamp);
     _pimpl->_expires = zypp::Date(rawKeySignatureData->expires);
   }
+#endif
 
   PublicKeySignatureData::~PublicKeySignatureData()
   {}
@@ -310,7 +318,9 @@ namespace zypp
   public:
     /** Offer default Impl. */
     static shared_ptr<Impl> nullimpl();
+#ifdef ZYPP_HAVE_PGP_GPGME
     static shared_ptr<Impl> fromGpgmeKey(gpgme_key_t rawData);
+#endif
 
   private:
     friend Impl * rwcowClone<Impl>( const Impl * rhs );
@@ -336,6 +346,7 @@ namespace zypp
     return _nullimpl;
   }
 
+#ifdef ZYPP_HAVE_PGP_GPGME
   shared_ptr<PublicKeyData::Impl> PublicKeyData::Impl::fromGpgmeKey(gpgme_key_t rawData)
   {
     //gpgme stores almost nothing in the top level key
@@ -382,6 +393,7 @@ namespace zypp
     }
     return nullimpl();
   }
+#endif
 
   zypp::PublicKeyData::Impl *PublicKeyData::Impl::clone() const
   {
@@ -403,8 +415,10 @@ namespace zypp
   PublicKeyData::~PublicKeyData()
   {}
 
+#ifdef ZYPP_HAVE_PGP_GPGME
   PublicKeyData PublicKeyData::fromGpgmeKey(_gpgme_key *data)
   { return PublicKeyData(Impl::fromGpgmeKey(data)); }
+#endif
 
   PublicKeyData::operator bool() const
   { return !_pimpl->_fingerprint.empty(); }
